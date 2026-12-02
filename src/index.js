@@ -31,6 +31,7 @@ const cooldowns = new Map();
 const recentMessages = new Map();
 const giveawayFile = path.join(__dirname, '..', 'data', 'giveaways.json');
 const activeGiveaways = new Map();
+const giveawayTimers = new Map();
 
 function loadGiveaways() {
   try {
@@ -49,18 +50,22 @@ function saveGiveaways() {
 }
 
 function scheduleGiveaway(giveaway) {
-  if (giveaway.timer) clearTimeout(giveaway.timer);
+  const previousTimer = giveawayTimers.get(giveaway.messageId);
+  if (previousTimer) clearTimeout(previousTimer);
   const remaining = giveaway.endsAt - Date.now();
   if (remaining <= 0) {
     finishGiveaway(giveaway).catch(error => console.error('Error finalizando sorteo:', error));
     return;
   }
-  giveaway.timer = setTimeout(() => scheduleGiveaway(giveaway), Math.min(remaining, 2147480000));
+  const timer = setTimeout(() => scheduleGiveaway(giveaway), Math.min(remaining, 2147480000));
+  giveawayTimers.set(giveaway.messageId, timer);
 }
 
 async function finishGiveaway(giveaway) {
   if (!activeGiveaways.has(giveaway.messageId)) return;
-  if (giveaway.timer) clearTimeout(giveaway.timer);
+  const timer = giveawayTimers.get(giveaway.messageId);
+  if (timer) clearTimeout(timer);
+  giveawayTimers.delete(giveaway.messageId);
   activeGiveaways.delete(giveaway.messageId);
   saveGiveaways();
   const channel = await client.channels.fetch(giveaway.channelId).catch(() => null);
