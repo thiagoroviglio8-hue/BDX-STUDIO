@@ -5,6 +5,7 @@ const {
   TextInputBuilder, TextInputStyle, REST, Routes
 } = require('discord.js');
 const { commands } = require('./commands');
+const { handlePrefixCommand } = require('./community-commands');
 
 const required = ['DISCORD_TOKEN', 'CLIENT_ID'];
 for (const key of required) {
@@ -88,7 +89,10 @@ client.on(Events.MessageCreate, async message => {
     await message.delete().catch(() => {});
     await message.author.send('Tu mensaje fue eliminado porque los enlaces no están permitidos en este servidor.').catch(() => {});
     await sendLog(message.guild, `🔗 Enlace bloqueado de ${message.author.tag} en ${message.channel}.`, 0xE67E22);
+    return;
   }
+
+  await handlePrefixCommand(message, client);
 });
 
 client.on(Events.InteractionCreate, async interaction => {
