@@ -192,6 +192,50 @@ client.on(Events.InteractionCreate, async interaction => {
         scheduleGiveaway(giveaway);
         return interaction.reply({ content: `✅ Sorteo publicado en ${channel}. Termina <t:${Math.floor(endsAt / 1000)}:R>.`, ephemeral: true });
       }
+      if (commandName === '8ball') {
+        const answers = [
+          '🎱 Sí, definitivamente.', '✨ Todo apunta a que sí.', '😎 ¡Claro que sí!',
+          '🤔 Puede ser...', '⏳ Mejor pregunta más tarde.', '🙃 No cuentes con ello.',
+          '❌ Todo apunta a que no.', '🌟 Las posibilidades son buenas.'
+        ];
+        const answer = answers[Math.floor(Math.random() * answers.length)];
+        return interaction.reply({ content: `🎱 **Pregunta:** ${interaction.options.getString('pregunta')}\n**Respuesta:** ${answer}` });
+      }
+
+      if (commandName === 'coinflip') {
+        const result = Math.random() < 0.5 ? ' cara' : ' cruz';
+        return interaction.reply({ content: `🪙 La moneda cayó en **${result.trim()}**.` });
+      }
+
+      if (commandName === 'dados') {
+        const sides = interaction.options.getInteger('caras') || 6;
+        const result = Math.floor(Math.random() * sides) + 1;
+        return interaction.reply({ content: `🎲 Dado de **${sides}** caras: **${result}**.` });
+      }
+
+      if (commandName === 'chiste') {
+        const jokes = [
+          '¿Qué hace una abeja en el gimnasio? ¡Zum-ba!',
+          '¿Por qué el libro de matemáticas estaba triste? Porque tenía muchos problemas.',
+          '¿Qué le dice un bit al otro? Nos vemos en el bus.',
+          '¿Cuál es el colmo de un programador? Que su hijo le salga con un carácter raro.',
+          '¿Qué hace una computadora cuando tiene frío? Cierra Windows.'
+        ];
+        return interaction.reply({ content: `😂 ${jokes[Math.floor(Math.random() * jokes.length)]}` });
+      }
+
+      if (commandName === 'rps') {
+        const choices = ['piedra', 'papel', 'tijera'];
+        const player = interaction.options.getString('eleccion');
+        const bot = choices[Math.floor(Math.random() * choices.length)];
+        const icons = { piedra: '🪨', papel: '📄', tijera: '✂️' };
+        const outcome = player === bot ? '🤝 ¡Empate!' :
+          ((player === 'piedra' && bot === 'tijera') ||
+           (player === 'papel' && bot === 'piedra') ||
+           (player === 'tijera' && bot === 'papel')) ? '🎉 ¡Ganaste!' : '🤖 ¡Gané yo!';
+        return interaction.reply({ content: `Tú: ${icons[player]} **${player}**\nYo: ${icons[bot]} **${bot}**\n\n${outcome}` });
+      }
+
       if (commandName === 'ping') {
         return interaction.reply({ content: `🏓 Pong: ${client.ws.ping} ms`, ephemeral: true });
       }
