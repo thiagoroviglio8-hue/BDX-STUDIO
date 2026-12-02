@@ -8,6 +8,12 @@ const commands = [
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
   new SlashCommandBuilder().setName('ticket-panel').setDescription('Publica el panel para abrir tickets.')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
+  new SlashCommandBuilder().setName('sorteo').setDescription('Crea un sorteo con finalización automática.')
+    .addChannelOption(o => o.setName('canal').setDescription('Canal donde publicar el sorteo').setRequired(true))
+    .addStringOption(o => o.setName('premio').setDescription('Premio del sorteo').setRequired(true).setMaxLength(150))
+    .addIntegerOption(o => o.setName('duracion').setDescription('Duración en minutos (1 a 43200)').setMinValue(1).setMaxValue(43200).setRequired(true))
+    .addIntegerOption(o => o.setName('ganadores').setDescription('Cantidad de ganadores (1 a 10)').setMinValue(1).setMaxValue(10).setRequired(false))
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
   new SlashCommandBuilder().setName('sugerencia').setDescription('Envía una sugerencia para BDX Studio.')
     .addStringOption(o => o.setName('texto').setDescription('Tu sugerencia').setRequired(true)),
   new SlashCommandBuilder().setName('postulacion').setDescription('Abre el formulario de postulaciones.'),
