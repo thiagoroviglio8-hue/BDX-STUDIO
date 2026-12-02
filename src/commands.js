@@ -1,6 +1,15 @@
 const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 
 const commands = [
+  new SlashCommandBuilder().setName('8ball').setDescription('Consulta la bola mágica y recibe una respuesta aleatoria.')
+    .addStringOption(o => o.setName('pregunta').setDescription('Tu pregunta').setRequired(true).setMaxLength(200)),
+  new SlashCommandBuilder().setName('coinflip').setDescription('Lanza una moneda al aire.'),
+  new SlashCommandBuilder().setName('dados').setDescription('Lanza un dado de 2 a 100 caras.')
+    .addIntegerOption(o => o.setName('caras').setDescription('Cantidad de caras (por defecto 6)').setMinValue(2).setMaxValue(100).setRequired(false)),
+  new SlashCommandBuilder().setName('chiste').setDescription('Cuenta un chiste aleatorio.'),
+  new SlashCommandBuilder().setName('rps').setDescription('Juega piedra, papel o tijera contra el bot.')
+    .addStringOption(o => o.setName('eleccion').setDescription('Elige tu jugada').setRequired(true)
+      .addChoices({ name: 'Piedra', value: 'piedra' }, { name: 'Papel', value: 'papel' }, { name: 'Tijera', value: 'tijera' })),
   new SlashCommandBuilder().setName('ping').setDescription('Comprueba si el bot está funcionando.'),
   new SlashCommandBuilder().setName('anuncio').setDescription('Publica un anuncio en un canal.')
     .addChannelOption(o => o.setName('canal').setDescription('Canal donde publicar').setRequired(true))
