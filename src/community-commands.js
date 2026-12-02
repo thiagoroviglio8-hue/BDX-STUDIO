@@ -46,7 +46,7 @@ async function handlePrefixCommand(message, client) {
       const embed = new EmbedBuilder()
         .setColor(0x5865F2)
         .setTitle(`🌐 ${guild.name}`)
-        .setThumbnail(guild.iconURL({ size: 256 }))
+        .setThumbnail(guild.iconURL({ size: 256 }) || client.user.displayAvatarURL())
         .addFields(
           { name: '👥 Miembros', value: ` ${guild.memberCount}`, inline: true },
           { name: '📅 Creado', value: ` <t:${Math.floor(guild.createdTimestamp / 1000)}:D>`, inline: true }
@@ -59,7 +59,7 @@ async function handlePrefixCommand(message, client) {
       const embed = new EmbedBuilder()
         .setColor(0x5865F2)
         .setTitle('📊 Información del servidor')
-        .setThumbnail(guild.iconURL({ size: 256 }))
+        .setThumbnail(guild.iconURL({ size: 256 }) || client.user.displayAvatarURL())
         .addFields(
           { name: 'Nombre', value: guild.name, inline: true },
           { name: 'ID', value: guild.id, inline: true },
