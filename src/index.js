@@ -1,4 +1,6 @@
 require('dotenv').config();
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   Client, GatewayIntentBits, Partials, Events, EmbedBuilder, ActionRowBuilder,
   ButtonBuilder, ButtonStyle, ChannelType, PermissionFlagsBits, ModalBuilder,
@@ -27,6 +29,59 @@ const client = new Client({
 
 const cooldowns = new Map();
 const recentMessages = new Map();
+const giveawayFile = path.join(__dirname, '..', 'data', 'giveaways.json');
+const activeGiveaways = new Map();
+
+function loadGiveaways() {
+  try {
+    if (!fs.existsSync(giveawayFile)) return [];
+    const parsed = JSON.parse(fs.readFileSync(giveawayFile, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    console.error('No se pudieron cargar los sorteos guardados:', error);
+    return [];
+  }
+}
+
+function saveGiveaways() {
+  fs.mkdirSync(path.dirname(giveawayFile), { recursive: true });
+  fs.writeFileSync(giveawayFile, JSON.stringify([...activeGiveaways.values()], null, 2));
+}
+
+function scheduleGiveaway(giveaway) {
+  if (giveaway.timer) clearTimeout(giveaway.timer);
+  const remaining = giveaway.endsAt - Date.now();
+  if (remaining <= 0) {
+    finishGiveaway(giveaway).catch(error => console.error('Error finalizando sorteo:', error));
+    return;
+  }
+  giveaway.timer = setTimeout(() => scheduleGiveaway(giveaway), Math.min(remaining, 2147480000));
+}
+
+async function finishGiveaway(giveaway) {
+  if (!activeGiveaways.has(giveaway.messageId)) return;
+  if (giveaway.timer) clearTimeout(giveaway.timer);
+  activeGiveaways.delete(giveaway.messageId);
+  saveGiveaways();
+  const channel = await client.channels.fetch(giveaway.channelId).catch(() => null);
+  if (!channel || !channel.isTextBased()) return;
+  const entries = [...new Set(giveaway.entries || [])];
+  for (let i = entries.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [entries[i], entries[j]] = [entries[j], entries[i]];
+  }
+  const winners = entries.slice(0, giveaway.winnerCount);
+  const winnerMentions = winners.map(id => `<@${id}>`).join(', ');
+  const result = winners.length
+    ? `🎉 ¡Felicidades ${winnerMentions}!\n\n🎫 Para reclamar el premio, abre un ticket con el equipo de BDX Studio.`
+    : 'No hubo participantes, por lo que no se pudo elegir un ganador.';
+  const embed = new EmbedBuilder()
+    .setColor(0x2ECC71)
+    .setTitle('🏆 Sorteo finalizado')
+    .setDescription(`**Premio:** ${giveaway.prize}\n**Participantes:** ${entries.length}\n\n${result}`)
+    .setTimestamp();
+  await channel.send({ embeds: [embed], allowedMentions: { users: winners } }).catch(console.error);
+}
 const truthy = value => String(value).toLowerCase() === 'true';
 
 async function sendLog(guild, description, color = 0x5865F2) {
@@ -41,6 +96,10 @@ async function sendLog(guild, description, color = 0x5865F2) {
 client.once(Events.ClientReady, readyClient => {
   console.log(`BDX Studio conectado como ${readyClient.user.tag}`);
   readyClient.user.setActivity('BDX Studio', { type: 3 });
+  for (const giveaway of loadGiveaways()) {
+    activeGiveaways.set(giveaway.messageId, giveaway);
+    scheduleGiveaway(giveaway);
+  }
 });
 
 client.on(Events.GuildMemberAdd, async member => {
@@ -100,6 +159,34 @@ client.on(Events.InteractionCreate, async interaction => {
     if (interaction.isChatInputCommand()) {
       const { commandName } = interaction;
 
+      if (commandName === 'sorteo') {
+        if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+          return interaction.reply({ content: 'No tienes permiso para crear sorteos.', ephemeral: true });
+        }
+        const channel = interaction.options.getChannel('canal');
+        const prize = interaction.options.getString('premio');
+        const duration = interaction.options.getInteger('duracion');
+        const winnerCount = interaction.options.getInteger('ganadores') || 1;
+        if (!channel?.isTextBased() || typeof channel.send !== 'function') {
+          return interaction.reply({ content: 'Selecciona un canal de texto válido.', ephemeral: true });
+        }
+        const endsAt = Date.now() + duration * 60 * 1000;
+        const embed = new EmbedBuilder()
+          .setColor(0xF1C40F)
+          .setTitle('🎉 ¡SORTEO BDX STUDIO!')
+          .setDescription(`🎁 **Premio:** ${prize}\n👥 **Ganadores:** ${winnerCount}\n⏰ **Finaliza:** <t:${Math.floor(endsAt / 1000)}:R>\n\nPulsa el botón **Participar** para entrar. ¡Mucha suerte!`)
+          .setFooter({ text: `Organizado por ${interaction.user.tag}` })
+          .setTimestamp();
+        const row = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setCustomId('giveaway_join').setLabel('Participar').setEmoji('🎉').setStyle(ButtonStyle.Success)
+        );
+        const sent = await channel.send({ embeds: [embed], components: [row] });
+        const giveaway = { messageId: sent.id, channelId: channel.id, prize, winnerCount, endsAt, entries: [] };
+        activeGiveaways.set(sent.id, giveaway);
+        saveGiveaways();
+        scheduleGiveaway(giveaway);
+        return interaction.reply({ content: `✅ Sorteo publicado en ${channel}. Termina <t:${Math.floor(endsAt / 1000)}:R>.`, ephemeral: true });
+      }
       if (commandName === 'ping') {
         return interaction.reply({ content: `🏓 Pong: ${client.ws.ping} ms`, ephemeral: true });
       }
@@ -175,6 +262,18 @@ client.on(Events.InteractionCreate, async interaction => {
     }
 
     if (interaction.isButton()) {
+      if (interaction.customId === 'giveaway_join') {
+        const giveaway = activeGiveaways.get(interaction.message.id);
+        if (!giveaway || giveaway.endsAt <= Date.now()) {
+          return interaction.reply({ content: 'Este sorteo ya terminó.', ephemeral: true });
+        }
+        if (giveaway.entries.includes(interaction.user.id)) {
+          return interaction.reply({ content: 'Ya estás participando en este sorteo. ¡Mucha suerte!', ephemeral: true });
+        }
+        giveaway.entries.push(interaction.user.id);
+        saveGiveaways();
+        return interaction.reply({ content: '🎉 ¡Ya estás participando en el sorteo!', ephemeral: true });
+      }
       if (interaction.customId === 'ticket_open') {
         const existing = interaction.guild.channels.cache.find(c => c.name === `ticket-${interaction.user.id}`);
         if (existing) return interaction.reply({ content: `Ya tienes un ticket abierto: ${existing}`, ephemeral: true });
