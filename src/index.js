@@ -33,6 +33,35 @@ const giveawayFile = path.join(__dirname, '..', 'data', 'giveaways.json');
 const activeGiveaways = new Map();
 const giveawayTimers = new Map();
 
+const economyFile = path.join(__dirname, '..', 'data', 'economy.json');
+
+function loadEconomy() {
+  try {
+    if (!fs.existsSync(economyFile)) return {};
+    const parsed = JSON.parse(fs.readFileSync(economyFile, 'utf8'));
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch (error) {
+    console.error('No se pudo cargar la economía virtual:', error);
+    return {};
+  }
+}
+
+const economy = loadEconomy();
+
+function saveEconomy() {
+  fs.mkdirSync(path.dirname(economyFile), { recursive: true });
+  const temporaryFile = economyFile + '.tmp';
+  fs.writeFileSync(temporaryFile, JSON.stringify(economy, null, 2));
+  fs.renameSync(temporaryFile, economyFile);
+}
+
+function getWallet(guildId, userId) {
+  const key = guildId + ':' + userId;
+  if (!economy[key]) economy[key] = { balance: 0, lastWorkAt: 0, lastDailyAt: 0 };
+  return economy[key];
+}
+
+
 function loadGiveaways() {
   try {
     if (!fs.existsSync(giveawayFile)) return [];
@@ -234,6 +263,63 @@ client.on(Events.InteractionCreate, async interaction => {
            (player === 'papel' && bot === 'piedra') ||
            (player === 'tijera' && bot === 'papel')) ? '🎉 ¡Ganaste!' : '🤖 ¡Gané yo!';
         return interaction.reply({ content: `Tú: ${icons[player]} **${player}**\nYo: ${icons[bot]} **${bot}**\n\n${outcome}` });
+      }
+
+      if (commandName === 'saldo') {
+        const target = interaction.options.getUser('usuario') || interaction.user;
+        const wallet = getWallet(interaction.guildId, target.id);
+        saveEconomy();
+        return interaction.reply({
+          content: `💰 **Saldo de ${target.username}:** ${wallet.balance.toLocaleString('es-ES')} monedas virtuales.`,
+          allowedMentions: { users: [] }
+        });
+      }
+
+      if (commandName === 'trabajar') {
+        const wallet = getWallet(interaction.guildId, interaction.user.id);
+        const cooldown = 4 * 60 * 60 * 1000;
+        const remaining = cooldown - (Date.now() - wallet.lastWorkAt);
+        if (remaining > 0) {
+          const hours = Math.floor(remaining / 3600000);
+          const minutes = Math.ceil((remaining % 3600000) / 60000);
+          return interaction.reply({ content: `⏳ Ya trabajaste recientemente. Vuelve en **${hours} h ${minutes} min**.`, ephemeral: true });
+        }
+        const earned = Math.floor(Math.random() * 41) + 20;
+        wallet.balance += earned;
+        wallet.lastWorkAt = Date.now();
+        saveEconomy();
+        return interaction.reply({ content: `🛠️ ¡Trabajo completado! Ganaste **${earned} monedas virtuales**.\n💰 Nuevo saldo: **${wallet.balance.toLocaleString('es-ES')}** monedas.` });
+      }
+
+      if (commandName === 'diario') {
+        const wallet = getWallet(interaction.guildId, interaction.user.id);
+        const cooldown = 24 * 60 * 60 * 1000;
+        const remaining = cooldown - (Date.now() - wallet.lastDailyAt);
+        if (remaining > 0) {
+          const hours = Math.floor(remaining / 3600000);
+          const minutes = Math.ceil((remaining % 3600000) / 60000);
+          return interaction.reply({ content: `🎁 Ya reclamaste tu recompensa diaria. Vuelve en **${hours} h ${minutes} min**.`, ephemeral: true });
+        }
+        const reward = 100;
+        wallet.balance += reward;
+        wallet.lastDailyAt = Date.now();
+        saveEconomy();
+        return interaction.reply({ content: `🎁 ¡Recompensa diaria reclamada! Recibiste **${reward} monedas virtuales**.\n💰 Nuevo saldo: **${wallet.balance.toLocaleString('es-ES')}** monedas.` });
+      }
+
+      if (commandName === 'top') {
+        const prefix = interaction.guildId + ':';
+        const ranking = Object.entries(economy)
+          .filter(([key, wallet]) => key.startsWith(prefix) && wallet && Number.isFinite(wallet.balance))
+          .sort((a, b) => b[1].balance - a[1].balance)
+          .slice(0, 10);
+        if (!ranking.length) {
+          return interaction.reply({ content: '🏆 Todavía no hay monedas registradas. Usa **/trabajar** o **/diario** para empezar.' });
+        }
+        const lines = ranking.map(([key, wallet], position) =>
+          `**${position + 1}.** <@${key.slice(prefix.length)}> — **${wallet.balance.toLocaleString('es-ES')}** monedas`
+        );
+        return interaction.reply({ content: `🏆 **TOP 10 | BDX STUDIO**\n\n${lines.join('\n')}`, allowedMentions: { parse: [] } });
       }
 
       if (commandName === 'ping') {
