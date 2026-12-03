@@ -470,10 +470,15 @@ process.on('unhandledRejection', error => console.error('Promesa rechazada:', er
 
 async function startBot() {
   try {
-    console.log('Registrando comandos slash globales automáticamente...');
     const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
-    await rest.put(Routes.applicationCommands(process.env.CLIENT_ID), { body: commands });
-    console.log(`✅ ${commands.length} comandos slash registrados/actualizados.`);
+    const commandRoute = process.env.GUILD_ID
+      ? Routes.applicationGuildCommands(process.env.CLIENT_ID, process.env.GUILD_ID)
+      : Routes.applicationCommands(process.env.CLIENT_ID);
+    console.log(process.env.GUILD_ID
+      ? 'Registrando comandos slash en el servidor indicado por GUILD_ID...'
+      : 'Registrando comandos slash globales...');
+    await rest.put(commandRoute, { body: commands });
+    console.log(`✅ ${commands.length} comandos slash registrados/actualizados (${process.env.GUILD_ID ? 'servidor' : 'globales'}).`);
 
     await client.login(process.env.DISCORD_TOKEN);
   } catch (error) {
