@@ -10,6 +10,11 @@ const commands = [
   new SlashCommandBuilder().setName('rps').setDescription('Juega piedra, papel o tijera contra el bot.')
     .addStringOption(o => o.setName('eleccion').setDescription('Elige tu jugada').setRequired(true)
       .addChoices({ name: 'Piedra', value: 'piedra' }, { name: 'Papel', value: 'papel' }, { name: 'Tijera', value: 'tijera' })),
+  new SlashCommandBuilder().setName('saldo').setDescription('Consulta tus monedas virtuales o las de otro miembro.')
+    .addUserOption(o => o.setName('usuario').setDescription('Miembro que quieres consultar').setRequired(false)),
+  new SlashCommandBuilder().setName('trabajar').setDescription('Completa un trabajo y gana monedas virtuales.'),
+  new SlashCommandBuilder().setName('diario').setDescription('Reclama tus monedas virtuales diarias.'),
+  new SlashCommandBuilder().setName('top').setDescription('Muestra el ranking de monedas virtuales del servidor.'),
   new SlashCommandBuilder().setName('ping').setDescription('Comprueba si el bot está funcionando.'),
   new SlashCommandBuilder().setName('anuncio').setDescription('Publica un anuncio en un canal.')
     .addChannelOption(o => o.setName('canal').setDescription('Canal donde publicar').setRequired(true))
