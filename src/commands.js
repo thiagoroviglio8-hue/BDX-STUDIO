@@ -42,6 +42,6 @@ const commands = [
     .addStringOption(o => o.setName('motivo').setDescription('Motivo').setRequired(false))
     .setDefaultMemberPermissions(PermissionFlagsBits.BanMembers)
 ...ticketCommands,
-].map(c => c.toJSON());
+].map(c => typeof c.toJSON === 'function' ? c.toJSON() : c);
 
 module.exports = { commands };
