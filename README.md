@@ -1,4 +1,4 @@
-# BDX Studio — Discord Bot
+# BLACK MOON — Discord Bot
 
 Bot de moderación y comunidad desarrollado con **Node.js** y **Discord.js v14**.
 
