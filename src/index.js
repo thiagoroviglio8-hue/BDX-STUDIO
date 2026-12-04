@@ -142,14 +142,41 @@ client.on(Events.GuildMemberAdd, async member => {
   if (!id) return;
   const channel = await member.guild.channels.fetch(id).catch(() => null);
   if (!channel?.isTextBased()) return;
+
+  const parsedColor = Number.parseInt((process.env.WELCOME_COLOR || '8B5CF6').replace(/^#/, ''), 16);
+  const welcomeColor = Number.isFinite(parsedColor) ? parsedColor : 0x8B5CF6;
+  const welcomeTitle = process.env.WELCOME_TITLE || '¡BIENVENIDO/A A BLACK MOON!';
+  const welcomeDescription = process.env.WELCOME_DESCRIPTION ||
+    'Nos alegra tenerte aquí. Explora la comunidad, conoce a sus miembros y disfruta de tu estancia.';
+  const rulesChannel = member.guild.channels.cache.find(ch =>
+    ch.isTextBased() && ['reglas', 'rules', 'normas'].includes(ch.name.toLowerCase())
+  );
+
   const embed = new EmbedBuilder()
-    .setColor(0x5865F2)
-    .setTitle('¡Nuevo miembro en BLACK MOON!')
-    .setDescription(`¡Bienvenido/a ${member}!
-Ahora somos **${member.guild.memberCount}** miembros.`)
-    .setThumbnail(member.user.displayAvatarURL())
+    .setColor(welcomeColor)
+    .setAuthor({
+      name: 'BLACK MOON  •  NUEVO MIEMBRO',
+      iconURL: member.guild.iconURL({ size: 128 }) || undefined
+    })
+    .setTitle(welcomeTitle)
+    .setDescription(`¡Hola, ${member}! 🌙\n\n${welcomeDescription}`)
+    .setThumbnail(member.user.displayAvatarURL({ size: 512, extension: 'png' }))
+    .addFields(
+      { name: '👤 MIEMBRO', value: `\`${member.user.username}\``, inline: true },
+      { name: '🌌 SOMOS', value: `\`${member.guild.memberCount}\` miembros`, inline: true },
+      { name: '📅 CUENTA CREADA', value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`, inline: true }
+    )
+    .setFooter({ text: rulesChannel ? `Lee las reglas en #${rulesChannel.name}  •  BLACK MOON` : '¡Gracias por formar parte de BLACK MOON!' })
     .setTimestamp();
-  channel.send({ embeds: [embed] }).catch(() => {});
+
+  if (process.env.WELCOME_BANNER_URL) {
+    embed.setImage(process.env.WELCOME_BANNER_URL);
+  }
+
+  await channel.send({
+    embeds: [embed],
+    allowedMentions: { users: [member.id] }
+  }).catch(error => console.error('No se pudo enviar la bienvenida:', error));
 });
 
 client.on(Events.GuildMemberRemove, async member => {
