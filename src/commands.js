@@ -1,4 +1,5 @@
 const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { ticketCommands } = require('./tickets');
 
 const commands = [
   new SlashCommandBuilder().setName('8ball').setDescription('Consulta la bola mágica y recibe una respuesta aleatoria.')
@@ -20,8 +21,6 @@ const commands = [
     .addChannelOption(o => o.setName('canal').setDescription('Canal donde publicar').setRequired(true))
     .addStringOption(o => o.setName('mensaje').setDescription('Contenido del anuncio').setRequired(true))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
-  new SlashCommandBuilder().setName('ticket-panel').setDescription('Publica el panel para abrir tickets.')
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
   new SlashCommandBuilder().setName('sorteo').setDescription('Crea un sorteo con finalización automática.')
     .addChannelOption(o => o.setName('canal').setDescription('Canal donde publicar el sorteo').setRequired(true))
     .addStringOption(o => o.setName('premio').setDescription('Premio del sorteo').setRequired(true).setMaxLength(150))
@@ -42,6 +41,7 @@ const commands = [
     .addUserOption(o => o.setName('usuario').setDescription('Miembro').setRequired(true))
     .addStringOption(o => o.setName('motivo').setDescription('Motivo').setRequired(false))
     .setDefaultMemberPermissions(PermissionFlagsBits.BanMembers)
+...ticketCommands,
 ].map(c => c.toJSON());
 
 module.exports = { commands };
