@@ -1,7 +1,7 @@
 {
-  "name": "bdx-studio-discord-bot",
+  "name": "black-moon-discord-bot",
   "version": "1.0.0",
-  "description": "Bot oficial de moderación y comunidad para BDX Studio",
+  "description": "Bot oficial de moderación y comunidad para BLACK MOON",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
