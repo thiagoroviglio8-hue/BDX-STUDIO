@@ -307,7 +307,7 @@ async function handleTicketInteraction(i) {
 }
 const ticketCommands = [
   new SlashCommandBuilder().setName('ticket-config').setDescription('Configura y publica el sistema de tickets BLACK MOON.')
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels).toJSON(),
+    .setDefaultMemberPermissions(null).toJSON(),
   new SlashCommandBuilder().setName('ticket-list').setDescription('Muestra los tickets abiertos y su asignación.')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels).toJSON()
 ];
