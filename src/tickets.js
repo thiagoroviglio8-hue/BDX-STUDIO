@@ -36,8 +36,10 @@ function getConfig(guildId) {
   return { ...DEFAULTS, ...configs[guildId], categoryLabels: configs[guildId].categoryLabels || {} };
 }
 function isStaff(i) {
-  return Boolean(i.memberPermissions?.has(PermissionFlagsBits.ManageChannels) ||
-    (process.env.TICKET_SUPPORT_ROLE_ID && i.member?.roles?.cache?.has(process.env.TICKET_SUPPORT_ROLE_ID)));
+  const roleId = process.env.TICKET_SUPPORT_ROLE_ID;
+  const roles = i.member?.roles;
+  const hasSupportRole = roleId && (Array.isArray(roles) ? roles.includes(roleId) : roles?.cache?.has(roleId));
+  return Boolean(i.memberPermissions?.has(PermissionFlagsBits.ManageChannels) || hasSupportRole);
 }
 function ticketInfo(channel) {
   const topic = channel.topic || '';
