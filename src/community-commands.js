@@ -25,7 +25,7 @@ async function handlePrefixCommand(message, client) {
     help: async () => {
       const embed = new EmbedBuilder()
         .setColor(0x5865F2)
-        .setTitle('📚 Ayuda | BDX Studio')
+        .setTitle('📚 Ayuda | BLACK MOON')
         .setDescription('Comandos disponibles para toda la comunidad. Los comandos de administración existentes siguen usando **/**.')
         .addFields(
           { name: '🌐 Información', value: '`.server` · `.serverinfo` · `.membercount` · `.rules` · `.invite`' },
@@ -33,7 +33,7 @@ async function handlePrefixCommand(message, client) {
           { name: '🤖 Bot', value: '`.ping` · `.botinfo` · `.uptime`' },
           { name: '💬 Comunidad', value: '`.suggest <texto>` · `.poll <pregunta> | <opción 1> | <opción 2>`' }
         )
-        .setFooter({ text: 'BDX Studio • Comandos públicos' });
+        .setFooter({ text: 'BLACK MOON • Comandos públicos' });
       await message.reply({ embeds: [embed], allowedMentions: { repliedUser: false } });
     },
 
@@ -105,9 +105,9 @@ async function handlePrefixCommand(message, client) {
     botinfo: async () => {
       const embed = new EmbedBuilder()
         .setColor(0x5865F2)
-        .setTitle('🤖 BDX Studio Bot')
+        .setTitle('🤖 BLACK MOON Bot')
         .setThumbnail(client.user.displayAvatarURL())
-        .setDescription('Bot oficial de comunidad de BDX Studio.')
+        .setDescription('Bot oficial de comunidad de BLACK MOON.')
         .addFields(
           { name: 'Versión', value: 'Discord.js v14', inline: true },
           { name: 'Servidores', value: String(client.guilds.cache.size), inline: true },
@@ -133,7 +133,7 @@ async function handlePrefixCommand(message, client) {
     invite: async () => {
       const invite = process.env.SERVER_INVITE_URL || (message.guild.vanityURLCode ? `https://discord.gg/${message.guild.vanityURLCode}` : null);
       await message.reply({
-        content: invite ? `🔗 Invitación de BDX Studio: ${invite}` : '🔗 Pide al equipo el enlace de invitación de BDX Studio.',
+        content: invite ? `🔗 Invitación de BLACK MOON: ${invite}` : '🔗 Pide al equipo el enlace de invitación de BLACK MOON.',
         allowedMentions: { repliedUser: false }
       });
     },
