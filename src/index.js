@@ -8,6 +8,7 @@ const {
 } = require('discord.js');
 const { commands } = require('./commands');
 const { handlePrefixCommand } = require('./community-commands');
+const { handleTicketInteraction } = require('./tickets');
 
 const required = ['DISCORD_TOKEN', 'CLIENT_ID'];
 for (const key of required) {
@@ -107,7 +108,7 @@ async function finishGiveaway(giveaway) {
   const winners = entries.slice(0, giveaway.winnerCount);
   const winnerMentions = winners.map(id => `<@${id}>`).join(', ');
   const result = winners.length
-    ? `🎉 ¡Felicidades ${winnerMentions}!\n\n🎫 Para reclamar el premio, abre un ticket con el equipo de BDX Studio.`
+    ? `🎉 ¡Felicidades ${winnerMentions}!\n\n🎫 Para reclamar el premio, abre un ticket con el equipo de BLACK MOON.`
     : 'No hubo participantes, por lo que no se pudo elegir un ganador.';
   const embed = new EmbedBuilder()
     .setColor(0x2ECC71)
@@ -128,8 +129,8 @@ async function sendLog(guild, description, color = 0x5865F2) {
 }
 
 client.once(Events.ClientReady, readyClient => {
-  console.log(`BDX Studio conectado como ${readyClient.user.tag}`);
-  readyClient.user.setActivity('BDX Studio', { type: 3 });
+  console.log(`BLACK MOON conectado como ${readyClient.user.tag}`);
+  readyClient.user.setActivity('BLACK MOON', { type: 3 });
   for (const giveaway of loadGiveaways()) {
     activeGiveaways.set(giveaway.messageId, giveaway);
     scheduleGiveaway(giveaway);
@@ -143,7 +144,7 @@ client.on(Events.GuildMemberAdd, async member => {
   if (!channel?.isTextBased()) return;
   const embed = new EmbedBuilder()
     .setColor(0x5865F2)
-    .setTitle('¡Nuevo miembro en BDX Studio!')
+    .setTitle('¡Nuevo miembro en BLACK MOON!')
     .setDescription(`¡Bienvenido/a ${member}!
 Ahora somos **${member.guild.memberCount}** miembros.`)
     .setThumbnail(member.user.displayAvatarURL())
@@ -155,7 +156,7 @@ client.on(Events.GuildMemberRemove, async member => {
   const id = process.env.GOODBYE_CHANNEL_ID;
   if (!id) return;
   const channel = await member.guild.channels.fetch(id).catch(() => null);
-  if (channel?.isTextBased()) channel.send(`👋 **${member.user.tag}** salió de BDX Studio.`).catch(() => {});
+  if (channel?.isTextBased()) channel.send(`👋 **${member.user.tag}** salió de BLACK MOON.`).catch(() => {});
 });
 
 client.on(Events.MessageCreate, async message => {
@@ -190,6 +191,7 @@ client.on(Events.MessageCreate, async message => {
 
 client.on(Events.InteractionCreate, async interaction => {
   try {
+    if (await handleTicketInteraction(interaction)) return;
     if (interaction.isChatInputCommand()) {
       const { commandName } = interaction;
 
@@ -207,7 +209,7 @@ client.on(Events.InteractionCreate, async interaction => {
         const endsAt = Date.now() + duration * 60 * 1000;
         const embed = new EmbedBuilder()
           .setColor(0xF1C40F)
-          .setTitle('🎉 ¡SORTEO BDX STUDIO!')
+          .setTitle('🎉 ¡SORTEO BLACK MOON!')
           .setDescription(`🎁 **Premio:** ${prize}\n👥 **Ganadores:** ${winnerCount}\n⏰ **Finaliza:** <t:${Math.floor(endsAt / 1000)}:R>\n\nPulsa el botón **Participar** para entrar. ¡Mucha suerte!`)
           .setFooter({ text: `Organizado por ${interaction.user.tag}` })
           .setTimestamp();
@@ -319,7 +321,7 @@ client.on(Events.InteractionCreate, async interaction => {
         const lines = ranking.map(([key, wallet], position) =>
           `**${position + 1}.** <@${key.slice(prefix.length)}> — **${wallet.balance.toLocaleString('es-ES')}** monedas`
         );
-        return interaction.reply({ content: `🏆 **TOP 10 | BDX STUDIO**\n\n${lines.join('\n')}`, allowedMentions: { parse: [] } });
+        return interaction.reply({ content: `🏆 **TOP 10 | BLACK MOON**\n\n${lines.join('\n')}`, allowedMentions: { parse: [] } });
       }
 
       if (commandName === 'ping') {
@@ -332,20 +334,10 @@ client.on(Events.InteractionCreate, async interaction => {
         if (!channel.isTextBased() || !channel.send) {
           return interaction.reply({ content: 'Selecciona un canal de texto válido.', ephemeral: true });
         }
-        const embed = new EmbedBuilder().setColor(0x5865F2).setTitle('📢 Anuncio | BDX Studio')
+        const embed = new EmbedBuilder().setColor(0x5865F2).setTitle('📢 Anuncio | BLACK MOON')
           .setDescription(message).setFooter({ text: `Publicado por ${interaction.user.tag}` }).setTimestamp();
         await channel.send({ embeds: [embed] });
         return interaction.reply({ content: '✅ Anuncio publicado.', ephemeral: true });
-      }
-
-      if (commandName === 'ticket-panel') {
-        const embed = new EmbedBuilder().setColor(0x5865F2).setTitle('🎫 Centro de soporte | BDX Studio')
-          .setDescription('¿Necesitas ayuda? Pulsa el botón para abrir un ticket privado con el equipo.');
-        const row = new ActionRowBuilder().addComponents(
-          new ButtonBuilder().setCustomId('ticket_open').setLabel('Abrir ticket').setEmoji('🎫').setStyle(ButtonStyle.Primary)
-        );
-        await interaction.channel.send({ embeds: [embed], components: [row] });
-        return interaction.reply({ content: '✅ Panel de tickets publicado.', ephemeral: true });
       }
 
       if (commandName === 'sugerencia') {
@@ -362,7 +354,7 @@ client.on(Events.InteractionCreate, async interaction => {
       }
 
       if (commandName === 'postulacion') {
-        const modal = new ModalBuilder().setCustomId('application_modal').setTitle('Postulación | BDX Studio');
+        const modal = new ModalBuilder().setCustomId('application_modal').setTitle('Postulación | BLACK MOON');
         const age = new TextInputBuilder().setCustomId('age').setLabel('¿Qué edad tienes?').setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(3);
         const role = new TextInputBuilder().setCustomId('role').setLabel('¿A qué puesto te postulas?').setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(80);
         const experience = new TextInputBuilder().setCustomId('experience').setLabel('Cuéntanos tu experiencia y disponibilidad').setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(1000);
@@ -408,38 +400,6 @@ client.on(Events.InteractionCreate, async interaction => {
         giveaway.entries.push(interaction.user.id);
         saveGiveaways();
         return interaction.reply({ content: '🎉 ¡Ya estás participando en el sorteo!', ephemeral: true });
-      }
-      if (interaction.customId === 'ticket_open') {
-        const existing = interaction.guild.channels.cache.find(c => c.name === `ticket-${interaction.user.id}`);
-        if (existing) return interaction.reply({ content: `Ya tienes un ticket abierto: ${existing}`, ephemeral: true });
-
-        const permissionOverwrites = [
-          { id: interaction.guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
-          { id: interaction.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
-          { id: client.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.ManageChannels] }
-        ];
-        if (process.env.TICKET_SUPPORT_ROLE_ID) permissionOverwrites.push({
-          id: process.env.TICKET_SUPPORT_ROLE_ID,
-          allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory]
-        });
-
-        const options = { name: `ticket-${interaction.user.id}`, type: ChannelType.GuildText, permissionOverwrites };
-        if (process.env.TICKET_CATEGORY_ID) options.parent = process.env.TICKET_CATEGORY_ID;
-        const channel = await interaction.guild.channels.create(options);
-        const row = new ActionRowBuilder().addComponents(
-          new ButtonBuilder().setCustomId('ticket_close').setLabel('Cerrar ticket').setStyle(ButtonStyle.Danger).setEmoji('🔒')
-        );
-        await channel.send({ content: `${interaction.user} gracias por contactar con el soporte de BDX Studio. Explica aquí tu consulta.`, components: [row] });
-        return interaction.reply({ content: `✅ Ticket creado: ${channel}`, ephemeral: true });
-      }
-
-      if (interaction.customId === 'ticket_close') {
-        if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels) &&
-            !interaction.channel.name.startsWith('ticket-')) {
-          return interaction.reply({ content: 'No tienes permiso para cerrar este ticket.', ephemeral: true });
-        }
-        await interaction.reply({ content: '🔒 Este ticket se cerrará en unos segundos.' });
-        setTimeout(() => interaction.channel.delete('Ticket cerrado').catch(() => {}), 4000);
       }
     }
 
